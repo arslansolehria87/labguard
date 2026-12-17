@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.pyo
+logs/*.log
+reports/*.html
+reports/*.txt
+fim_baseline.json
+preview_modern.html
+modern_preview.png
+live_dashboard_verified.png

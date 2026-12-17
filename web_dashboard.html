@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LabGuard // Host Telemetry &amp; Service Recovery</title>
+  <style>
+    :root[data-theme="dark"] {
+      --bg-main: #08090b;
+      --bg-surface: #101216;
+      --bg-surface-alt: #161920;
+      --bg-inset: #0b0d10;
+      --border: #232832;
+      --text-primary: #f0f2f5;
+      --text-secondary: #8f96a3;
+      --text-muted: #5a6270;
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.12);
+      --green-border: rgba(34, 197, 94, 0.35);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.12);
+      --red-border: rgba(239, 68, 68, 0.40);
+      --bar-track: #1c2028;
+      --grid-line: rgba(255, 255, 255, 0.05);
+    }
+
+    :root[data-theme="light"] {
+      --bg-main: #eef1f5;
+      --bg-surface: #ffffff;
+      --bg-surface-alt: #f7f9fc;
+      --bg-inset: #f3f5f8;
+      --border: #d2d8e0;
+      --text-primary: #111827;
+      --text-secondary: #4b5563;
+      --text-muted: #6b7280;
+      --green: #15803d;
+      --green-soft: rgba(21, 128, 61, 0.10);
+      --green-border: rgba(21, 128, 61, 0.35);
+      --red: #b91c1c;
+      --red-soft: rgba(185, 28, 28, 0.10);
+      --red-border: rgba(185, 28, 28, 0.35);
+      --bar-track: #e5e7eb;
+      --grid-line: rgba(0, 0, 0, 0.06);
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .mono {
+      font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+    }
+    .card-header {
+      background-color: var(--bg-surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+    .inset-box {
+      background-color: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    .badge-green {
+      color: var(--green);
+      background-color: var(--green-soft);
+      border: 1px solid var(--green-border);
+    }
+    .badge-red {
+      color: var(--red);
+      background-color: var(--red-soft);
+      border: 1px solid var(--red-border);
+    }
+    .btn-neutral {
+      background-color: var(--bg-surface-alt);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .btn-neutral:hover {
+      opacity: 0.85;
+    }
+    .btn-green {
+      background-color: var(--green);
+      color: #ffffff;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .btn-green:hover {
+      opacity: 0.9;
+    }
+    .btn-red {
+      background-color: var(--red);
+      color: #ffffff;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+  .absolute{position:absolute}
+.block{display:block}
+.border-b{border-bottom:1px solid var(--border)}
+.border-t{border-top:1px solid var(--border)}
+.bottom-5{bottom:20.0px}
+.cursor-pointer{cursor:pointer}
+.fixed{position:fixed}
+.flex{display:flex}
+.flex-1{flex:1}
+.flex-col{flex-direction:column}
+.flex-wrap{flex-wrap:wrap}
+.font-bold{font-weight:700}
+.font-medium{font-weight:500}
+.font-semibold{font-weight:600}
+.gap-1{gap:4.0px}
+.gap-1\.5{gap:6.0px}
+.gap-2{gap:8.0px}
+.gap-3{gap:12.0px}
+.gap-3\.5{gap:14.0px}
+.gap-4{gap:16.0px}
+.grid{display:grid}
+.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}
+.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.h-1\.5{height:6.0px}
+.h-2{height:8.0px}
+.h-28{height:112.0px}
+.h-3\.5{height:14.0px}
+.h-5{height:20.0px}
+.h-9{height:36.0px}
+.hidden{display:none}
+.inline-flex{display:inline-flex}
+.items-baseline{align-items:baseline}
+.items-center{align-items:center}
+.justify-between{justify-content:space-between}
+.justify-center{justify-content:center}
+@media(min-width:1024px){.lg\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1024px){.lg\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1024px){.lg\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.max-h-24{max-height:96.0px}
+.max-h-40{max-height:160.0px}
+.max-w-\[1440px\]{max-width:1440px}
+.mb-1\.5{margin-bottom:6.0px}
+.min-h-screen{min-height:100vh}
+.min-w-0{min-width:0}
+.mt-0\.5{margin-top:2.0px}
+.mt-2{margin-top:8.0px}
+.mt-2\.5{margin-top:10.0px}
+.mx-auto{margin-inline:auto}
+.opacity-0{opacity:0}
+.opacity-100{opacity:1}
+.overflow-hidden{overflow:hidden}
+.overflow-x-auto{overflow-x:auto}
+.overflow-y-auto{overflow-y:auto}
+.p-2{padding:8.0px}
+.p-2\.5{padding:10.0px}
+.p-3{padding:12.0px}
+.p-3\.5{padding:14.0px}
+.p-4{padding:16.0px}
+.pointer-events-none{pointer-events:none}
+.pt-2{padding-top:8.0px}
+.px-1\.5{padding-inline:6.0px}
+.px-2{padding-inline:8.0px}
+.px-2\.5{padding-inline:10.0px}
+.px-3{padding-inline:12.0px}
+.px-3\.5{padding-inline:14.0px}
+.px-4{padding-inline:16.0px}
+.px-5{padding-inline:20.0px}
+.py-0\.5{padding-block:2.0px}
+.py-1{padding-block:4.0px}
+.py-1\.5{padding-block:6.0px}
+.py-2{padding-block:8.0px}
+.py-2\.5{padding-block:10.0px}
+.py-3{padding-block:12.0px}
+.relative{position:relative}
+.right-5{right:20.0px}
+.rounded{border-radius:4px}
+.rounded-full{border-radius:999px}
+.rounded-sm{border-radius:3px}
+.rounded-xs{border-radius:2px}
+.shadow-xl{box-shadow:0 8px 30px #0005}
+.shrink-0{flex-shrink:0}
+@media(min-width:640px){.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.space-y-1 > * + *{margin-top:4.0px}
+.space-y-1\.5 > * + *{margin-top:6.0px}
+.space-y-3 > * + *{margin-top:12.0px}
+.space-y-3\.5 > * + *{margin-top:14.0px}
+.text-2xl{font-size:24px}
+.text-\[10px\]{font-size:10px}
+.text-\[11px\]{font-size:11px}
+.text-\[12px\]{font-size:12px}
+.text-\[9px\]{font-size:9px}
+.text-center{text-align:center}
+.text-lg{font-size:18px}
+.text-right{text-align:right}
+.text-sm{font-size:14px}
+.text-xl{font-size:20px}
+.text-xs{font-size:12px}
+.tracking-wider{letter-spacing:.05em}
+.transition-all{transition:all .2s}
+.translate-y-0{transform:translateY(0)}
+.translate-y-20{transform:translateY(80px)}
+.uppercase{text-transform:uppercase}
+.w-2{width:8.0px}
+.w-3\.5{width:14.0px}
+.w-48{width:192.0px}
+.w-5{width:20.0px}
+.w-9{width:36.0px}
+.w-full{width:100%}
+.whitespace-nowrap{white-space:nowrap}
+.z-50{z-index:50}
+*{box-sizing:border-box}body{margin:0;font-size:13px}button,input{font:inherit}button{padding:5px 9px}table{width:100%;border-collapse:collapse;text-align:left}th,td{border-bottom:1px solid var(--border)}svg{max-width:100%} .sidebar{position:fixed;inset:0 auto 0 0;width:210px;background:var(--bg-surface);border-right:1px solid var(--border);padding:18px 12px;overflow:auto;z-index:20}.brand{font-size:25px;font-weight:750;color:var(--green);margin-bottom:5px}.sidebar small{display:block;color:var(--text-secondary);margin-bottom:24px}.sidebar a{display:block;padding:11px 12px;margin:3px 0;color:var(--text-primary);text-decoration:none;border-radius:5px}.sidebar a:hover,.sidebar a:focus{background:var(--green-soft);color:var(--green)}.workspace{margin-left:210px;padding:12px;max-width:none}.gauge{position:relative;width:94px;height:94px;display:grid;place-items:center;margin:8px auto}.gauge svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}.gauge circle{fill:none;stroke-width:8}.gauge .track{stroke:var(--bar-track)}.gauge .arc{stroke:var(--green);stroke-linecap:round;stroke-dasharray:251.33;stroke-dashoffset:251.33;transition:stroke-dashoffset .35s}.gauge span{font-size:20px;z-index:1}.gauge-meta{text-align:center;display:block}.axis{display:flex;justify-content:space-between;color:var(--text-secondary);font-size:10px}.chart-wrap{position:relative}.card{scroll-margin-top:15px}.live-line{padding:8px 12px;color:var(--text-secondary)}.security-count{font-size:25px;color:var(--red);font-weight:bold}.sidebar-footer{margin-top:25px;color:var(--text-secondary)}@media(max-width:800px){.sidebar{position:static;width:auto}.sidebar a{display:inline-block}.workspace{margin-left:0}.sidebar small{margin-bottom:8px}}
+</style>
+</head>
+<body class="min-h-screen text-[12px] antialiased p-4">
+
+  <aside class="sidebar"><div class="brand">LabGuard</div><small>Linux Lab Health Monitoring<br>Service Recovery &amp; Security Console</small><nav><a href="#overview">Dashboard</a><a href="#cardCpu">System Monitor</a><a href="#cardNet">Network</a><a href="#apachePanel">Services</a><a href="#sshPanel">Intrusion Detection</a><a href="#fimPanel">File Integrity (FIM)</a><a href="#connections">Connections</a><a href="#firewall">Firewall Status</a><a href="#processes">Processes</a><a href="#sessions">Users & Sessions</a><a href="#audit">Reports & Audit</a></nav><div class="sidebar-footer">Authenticated local operator<br>Close browser to end access; restart server to rotate credentials.</div></aside><div class="workspace space-y-3.5" id="overview">
+
+    <!-- Top Command & Posture Bar -->
+    <header class="card px-5 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-9 h-9 rounded flex items-center justify-center badge-green">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7.5 3v6c0 4.5-3.2 8.4-7.5 9.5C7.7 20.4 4.5 16.5 4.5 12V6L12 3z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-sm font-bold tracking-wider uppercase">LabGuard // Host Telemetry</span>
+            <button onclick="toggleAutoScan()" id="btnAutoScan" class="mono text-[10px] px-2 py-0.5 rounded badge-green font-semibold cursor-pointer">
+              STREAMING (3s)
+            </button>
+            <button onclick="toggleAutoHeal()" id="btnAutoHeal" class="mono text-[10px] px-2 py-0.5 rounded badge-green font-semibold cursor-pointer">
+              AUTO-HEAL: ON
+            </button>
+          </div>
+          <div class="mono text-[11px] mt-0.5" style="color: var(--text-secondary);">
+            NODE: <strong id="valHostname" style="color: var(--text-primary);">...</strong> &nbsp;|&nbsp;
+            OS: <span id="valOS">...</span> &nbsp;|&nbsp;
+            KERNEL: <span id="valKernel">...</span> &nbsp;|&nbsp;
+            UPTIME: <span id="valUptime">...</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div id="healthBadge" class="px-3 py-1.5 rounded badge-green mono text-xs font-semibold flex items-center gap-2">
+          <span id="healthDot" class="w-2 h-2 rounded-full" style="background-color: var(--green);"></span>
+          <span>SYSTEM HEALTH: <span id="healthScoreNum">--</span> / 100 (<span id="healthLabel">--</span>)</span>
+        </div>
+
+        <button onclick="toggleTheme()" id="themeBtn" class="btn-neutral px-3 py-1.5 text-xs font-medium flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <span id="themeLabel">Light Mode</span>
+        </button>
+
+        <button onclick="fetchMetrics(true)" class="btn-neutral px-3 py-1.5 text-xs font-medium">Refresh</button>
+        <button onclick="exportHealthReport('html')" class="btn-neutral px-3 py-1.5 text-xs font-medium">Export HTML</button>
+        <button onclick="exportHealthReport('txt')" class="btn-neutral px-3 py-1.5 text-xs font-medium">Export TXT</button>
+      </div>
+    </header><div class="live-line" id="liveStatus">Waiting for first sample...</div>
+
+    <!-- Row 1: 4 Live KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+
+      <!-- CPU -->
+      <div id="cardCpu" class="card p-4">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="mono text-[10px] font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">CPU Load</span>
+          <span id="badgeCpu" class="mono text-[10px] font-bold px-1.5 py-0.5 rounded badge-green">NORMAL</span>
+        </div>
+<div class="gauge"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="40"/><circle class="arc" id="barCpu" cx="50" cy="50" r="40"/></svg><span id="valCpu" class="mono font-bold">--%</span></div><span id="valCpuCores" class="gauge-meta mono">--</span>
+      </div>
+
+      <!-- RAM -->
+      <div id="cardRam" class="card p-4">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="mono text-[10px] font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Memory (RAM)</span>
+          <span id="badgeRam" class="mono text-[10px] font-bold px-1.5 py-0.5 rounded badge-green">NORMAL</span>
+        </div>
+<div class="gauge"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="40"/><circle class="arc" id="barRam" cx="50" cy="50" r="40"/></svg><span id="valRamPct" class="mono font-bold">--%</span></div><span id="valRamGb" class="gauge-meta mono">--</span>
+      </div>
+
+      <!-- Disk -->
+      <div id="cardDisk" class="card p-4">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="mono text-[10px] font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Root Volume (/)</span>
+          <span id="badgeDisk" class="mono text-[10px] font-bold px-1.5 py-0.5 rounded badge-green">NORMAL</span>
+        </div>
+<div class="gauge"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="40"/><circle class="arc" id="barDisk" cx="50" cy="50" r="40"/></svg><span id="valDiskPct" class="mono font-bold">--%</span></div><span id="valDiskGb" class="gauge-meta mono">--</span>
+      </div>
+
+      <!-- Router -->
+      <div id="cardNet" class="card p-4">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="mono text-[10px] font-semibold uppercase tracking-wider" style="color: var(--text-secondary);">Gateway ICMP</span>
+          <span id="badgeNet" class="mono text-[10px] font-bold px-1.5 py-0.5 rounded badge-green">ONLINE</span>
+        </div>
+        <div class="flex items-baseline justify-between">
+          <span id="valLatency" class="mono text-2xl font-bold">-- ms</span>
+          <span id="valLoss" class="mono text-[11px]" style="color: var(--text-secondary);">Loss: 0%</span>
+        </div>
+        <div class="flex items-center justify-between mt-2">
+          <span id="valGateway" class="mono text-[11px]" style="color: var(--text-secondary);">GW: -</span>
+          <button onclick="triggerPingRouter()" id="btnPingRouter" class="btn-neutral px-2 py-0.5 mono text-[10px]">Ping</button>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="card p-3" id="securitySummary">Security findings: awaiting scan</div>
+    <!-- Row 2: Real-Time Time-Series Telemetry Graphs (60s Rolling) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+
+      <!-- CPU & Memory Time-Series Chart -->
+      <div class="card overflow-hidden">
+        <div class="card-header px-4 py-2 flex items-center justify-between">
+          <span class="mono text-[11px] font-bold uppercase tracking-wider">Real-Time Resource Telemetry (60s Window)</span>
+          <div class="flex items-center gap-3 mono text-[10px]">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs" style="background-color: var(--green);"></span>CPU (<span id="chartCpuVal">0%</span>)</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs" style="background-color: var(--red);"></span>RAM (<span id="chartRamVal">0%</span>)</span>
+          </div>
+        </div>
+        <div class="p-3" style="background-color: var(--bg-inset);">
+          <svg viewBox="0 0 600 110" class="w-full h-28" preserveAspectRatio="none">
+            <line x1="0" y1="27" x2="600" y2="27" stroke="var(--grid-line)" stroke-width="1" />
+            <line x1="0" y1="55" x2="600" y2="55" stroke="var(--grid-line)" stroke-width="1" />
+            <line x1="0" y1="82" x2="600" y2="82" stroke="var(--grid-line)" stroke-width="1" />
+            <polyline id="lineRam" fill="none" stroke="var(--red)" stroke-width="2" points="0,105 600,105" />
+            <polyline id="lineCpu" fill="none" stroke="var(--green)" stroke-width="2" points="0,105 600,105" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Network Latency Jitter Chart -->
+      <div id="firewall" class="card overflow-hidden">
+        <div class="card-header px-4 py-2 flex items-center justify-between">
+          <span class="mono text-[11px] font-bold uppercase tracking-wider">Gateway RTT History (ms)</span>
+          <span id="chartLatStats" class="mono text-[10px]" style="color: var(--green);">AVG: -- ms | MAX: -- ms</span>
+        </div>
+        <div class="p-3" style="background-color: var(--bg-inset);">
+          <svg viewBox="0 0 600 110" class="w-full h-28" preserveAspectRatio="none">
+            <line x1="0" y1="27" x2="600" y2="27" stroke="var(--grid-line)" stroke-width="1" />
+            <line x1="0" y1="55" x2="600" y2="55" stroke="var(--grid-line)" stroke-width="1" />
+            <line x1="0" y1="82" x2="600" y2="82" stroke="var(--grid-line)" stroke-width="1" />
+            <polyline id="lineLatency" fill="none" stroke="var(--green)" stroke-width="2" points="0,90 600,90" />
+          </svg>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Row 3: Apache Recovery Control + Security Services & Firewall + Open Ports Audit -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+
+      <!-- Apache Service Recovery -->
+      <div id="apachePanel" class="card overflow-hidden">
+        <div class="card-header px-4 py-2.5 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span id="apacheDot" class="w-2 h-2 rounded-full" style="background-color: var(--green);"></span>
+            <h2 id="apacheTitle" class="mono text-[11px] font-bold uppercase tracking-wider">Apache Service // httpd</h2>
+          </div>
+          <span id="apachePid" class="mono text-[11px] font-semibold" style="color: var(--green);">PID -</span>
+        </div>
+        <div class="p-3.5 space-y-3">
+          <div class="grid grid-cols-3 gap-2">
+            <div class="inset-box p-2.5">
+              <div class="mono text-[9px] uppercase" style="color: var(--text-muted);">Daemon</div>
+              <div id="apacheDaemonState" class="mono text-xs font-bold mt-0.5" style="color: var(--green);">--</div>
+            </div>
+            <div class="inset-box p-2.5">
+              <div class="mono text-[9px] uppercase" style="color: var(--text-muted);">TCP/80</div>
+              <div id="portStatus" class="mono text-xs font-bold mt-0.5" style="color: var(--green);">--</div>
+            </div>
+            <div class="inset-box p-2.5">
+              <div class="mono text-[9px] uppercase" style="color: var(--text-muted);">HTTP Probe</div>
+              <div id="webStatus" class="mono text-xs font-bold mt-0.5" style="color: var(--green);">--</div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t" style="border-color: var(--border);">
+            <span id="apacheEndpoint" class="mono text-[10px]" style="color: var(--text-secondary);">http://127.0.0.1/</span>
+            <button onclick="triggerApacheRecovery()" id="btnRecover" class="btn-green px-3 py-1.5 text-xs font-semibold">
+              Restart &amp; Verify
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Security Services & Firewall Matrix -->
+      <div class="card overflow-hidden">
+        <div class="card-header px-4 py-2.5 flex items-center justify-between">
+          <h2 class="mono text-[11px] font-bold uppercase tracking-wider">Security Services &amp; Firewall</h2>
+          <span class="mono text-[10px]" style="color: var(--text-muted);">systemctl</span>
+        </div>
+        <div id="servicesMatrix" class="p-3.5 space-y-1.5 mono text-xs">
+          <div class="py-2 text-center" style="color: var(--text-muted);">Loading service matrix...</div>
+        </div>
+      </div>
+
+      <!-- Open Listening Ports -->
+      <div id="connections" class="card overflow-hidden">
+        <div class="card-header px-4 py-2.5 flex items-center justify-between">
+          <h2 class="mono text-[11px] font-bold uppercase tracking-wider">Open Listening Ports</h2>
+          <span class="mono text-[10px]" style="color: var(--text-muted);">ss -tlnp</span>
+        </div>
+        <div class="max-h-40 overflow-y-auto">
+          <table class="w-full text-left text-xs">
+            <thead style="background-color: var(--bg-inset); color: var(--text-secondary);" class="border-b mono text-[10px] uppercase">
+              <tr style="border-color: var(--border);">
+                <th class="px-3.5 py-1.5">Port</th>
+                <th class="px-3.5 py-1.5">Service</th>
+                <th class="px-3.5 py-1.5 text-right">State</th>
+              </tr>
+            </thead>
+            <tbody id="portsTableBody" class="divide-y mono text-[11px]" style="border-color: var(--border);">
+              <tr><td colspan="3" class="px-3.5 py-3 text-center" style="color: var(--text-muted);">Scanning sockets...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Row 4: Active Users & Top 5 Processes -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+
+      <!-- Active Users -->
+      <div id="sessions" class="card overflow-hidden">
+        <div class="card-header px-4 py-2 flex items-center justify-between">
+          <h2 id="usersHeader" class="mono text-[11px] font-bold uppercase tracking-wider">Active User Sessions (0)</h2>
+          <span class="mono text-[10px]" style="color: var(--text-muted);">who / utmp</span>
+        </div>
+        <table class="w-full text-left text-xs">
+          <thead style="background-color: var(--bg-inset); color: var(--text-secondary);" class="border-b mono text-[10px] uppercase">
+            <tr style="border-color: var(--border);">
+              <th class="px-4 py-1.5">User</th>
+              <th class="px-4 py-1.5">TTY</th>
+              <th class="px-4 py-1.5">Login Time</th>
+              <th class="px-4 py-1.5 text-right">Source</th>
+            </tr>
+          </thead>
+          <tbody id="usersTableBody" class="divide-y mono text-[11px]" style="border-color: var(--border);">
+            <tr><td colspan="4" class="px-4 py-3 text-center" style="color: var(--text-muted);">Loading sessions...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Top 5 Processes -->
+      <div id="processes" class="card overflow-hidden">
+        <div class="card-header px-4 py-2 flex items-center justify-between">
+          <h2 class="mono text-[11px] font-bold uppercase tracking-wider">Top 5 Memory Consumers</h2>
+          <span class="mono text-[10px]" style="color: var(--text-muted);">ps aux --sort=-%mem</span>
+        </div>
+        <table class="w-full text-left text-xs">
+          <thead style="background-color: var(--bg-inset); color: var(--text-secondary);" class="border-b mono text-[10px] uppercase">
+            <tr style="border-color: var(--border);">
+              <th class="px-4 py-1.5">PID</th>
+              <th class="px-4 py-1.5">Process</th>
+              <th class="px-4 py-1.5">User</th>
+              <th class="px-4 py-1.5 text-right">RAM %</th>
+              <th class="px-4 py-1.5 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="processesTableBody" class="divide-y mono text-[11px]" style="border-color: var(--border);">
+            <tr><td colspan="5" class="px-4 py-3 text-center" style="color: var(--text-muted);">Scanning processes...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+
+    <!-- Row 4.5: Advanced Intrusion Detection, File Integrity (SHA-256) & Active Connections -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+
+      <!-- SSH Brute-Force Detection -->
+      <div id="sshPanel" class="card overflow-hidden">
+        <div class="card-header px-4 py-2 flex items-center justify-between">
+          <h2 class="mono text-[11px] font-bold uppercase tracking-wider">SSH Intrusion Detection</h2>
+          <span id="sshBadge" class="mono text-[10px] font-bold px-1.5 py-0.5 rounded badge-green">0 FAILED</span>
+        </div>
+        <div class="max-h-40 overflow-y-auto">
+          <table class="w-full text-left text-xs">
+            <thead style="background-color: var(--bg-inset); color: var(--text-secondary);" class="border-b mono text-[10px] uppercase">
+              <tr style="border-color: var(--border);">
+                <th class="px-3.5 py-1.5">Source IP</th>
+                <th class="px-3.5 py-1.5">User</th>
+                <th class="px-3.5 py-1.5 text-right">Tries</th>
+                <th class="px-3.5 py-1.5 text-right">Defense</th>
+              </tr>
+            </thead>
+            <tbody id="sshTableBody" class="divide-y mono text-[11px]" style="border-color: var(--border);">
+              <tr><td colspan="4" class="px-3.5 py-3 text-center" style="color: var(--text-muted);">Scanning auth logs...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- File Integrity Monitoring (FIM SHA-256) -->
+      <div id="fimPanel" class="card overflow-hidden">
+        <div class="card-header px-4 py-2 flex items-center justify-between">
+          <h2 class="mono text-[11px] font-bold uppercase tracking-wider">File Integrity (SHA-256)</h2>
+          <button onclick="rebaselineFim()" class="btn-neutral px-2 py-0.5 mono text-[10px]">Re-Baseline</button>
+        </div>
+        <div id="fimList" class="p-3 space-y-1.5 mono text-[11px]">
+          <div style="color: var(--text-muted);">Verifying SHA-256 hashes...</div>
+        </div>
+      </div>
+
+      <!-- Active External Connections & Apache Error Log -->
+      <div class="card overflow-hidden">
+        <div class="card-header px-4 py-2 flex items-center justify-between">
+          <h2 class="mono text-[11px] font-bold uppercase tracking-wider">Active Connections (ESTABLISHED)</h2>
+          <span class="mono text-[10px]" style="color: var(--text-muted);">ss -tnp</span>
+        </div>
+        <div class="max-h-40 overflow-y-auto">
+          <table class="w-full text-left text-xs">
+            <thead style="background-color: var(--bg-inset); color: var(--text-secondary);" class="border-b mono text-[10px] uppercase">
+              <tr style="border-color: var(--border);">
+                <th class="px-3.5 py-1.5">Remote IP</th>
+                <th class="px-3.5 py-1.5">Port</th>
+                <th class="px-3.5 py-1.5 text-right">Process</th>
+              </tr>
+            </thead>
+            <tbody id="connsTableBody" class="divide-y mono text-[11px]" style="border-color: var(--border);">
+              <tr><td colspan="3" class="px-3.5 py-3 text-center" style="color: var(--text-muted);">Scanning connections...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Apache Error Log Diagnostics -->
+    <div id="audit" class="card overflow-hidden">
+      <div class="card-header px-4 py-2 flex items-center justify-between">
+        <h2 class="mono text-[11px] font-bold uppercase tracking-wider">Apache Error Log Diagnostics</h2>
+        <span class="mono text-[10px]" style="color: var(--text-muted);">error_log</span>
+      </div>
+      <div id="apacheErrorBox" class="p-3 mono text-[11px] space-y-1 max-h-24 overflow-y-auto" style="background-color: var(--bg-inset);">
+        <div style="color: var(--text-muted);">Checking Apache error logs...</div>
+      </div>
+    </div>
+
+    <!-- Row 5: Filterable Audit Event Stream -->
+    <div class="card overflow-hidden">
+      <div class="card-header px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <h2 class="mono text-[11px] font-bold uppercase tracking-wider">Audit Event Stream</h2>
+          <div class="flex items-center gap-1 mono text-[10px]">
+            <button onclick="setLogFilter('ALL')" id="filterAll" class="px-2 py-0.5 rounded badge-green font-semibold cursor-pointer">ALL</button>
+            <button onclick="setLogFilter('INFO')" id="filterInfo" class="px-2 py-0.5 rounded btn-neutral">INFO</button>
+            <button onclick="setLogFilter('ALERT')" id="filterAlert" class="px-2 py-0.5 rounded btn-neutral">ALERT</button>
+          </div>
+          <span id="logFileName" class="mono text-[10px]" style="color: var(--text-muted);"></span>
+        </div>
+        <input type="text" id="logSearchInput" oninput="renderLogs()" placeholder="Filter logs..." class="inset-box px-2.5 py-1 mono text-[11px] w-48 focus:outline-none" style="color: var(--text-primary);" />
+      </div>
+      <div id="logContainer" class="p-3 mono text-[11px] space-y-1 max-h-40 overflow-y-auto" style="background-color: var(--bg-inset);">
+        <div style="color: var(--text-muted);">Initializing audit event stream...</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Clean Status Toast (Zero Emoji) -->
+  <div id="toast" class="fixed bottom-5 right-5 max-w-md card px-4 py-3 shadow-xl transition-all duration-200 transform translate-y-20 opacity-0 pointer-events-none z-50">
+    <div id="toastTitle" class="mono text-xs font-bold uppercase">STATUS</div>
+    <div id="toastMessage" class="mono text-[11px] mt-0.5" style="color: var(--text-secondary);">...</div>
+  </div>
+
+  <script>
+    const nativeFetch = window.fetch.bind(window);
+    const fetch = (url, opts={}) => nativeFetch(url, {...opts, headers:{...opts.headers, 'X-LabGuard-Token':window.__ACTION_TOKEN__ || ''}});
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    let isAutoScanning = true;
+    let scanInterval = null;
+    let currentLogFilter = 'ALL';
+    let cachedLogs = [];
+
+    // Theme management (Dark / Light)
+    function applyTheme(t) {
+      document.documentElement.setAttribute('data-theme', t);
+      document.getElementById('themeLabel').innerText = t === 'dark' ? 'Light Mode' : 'Dark Mode';
+      localStorage.setItem('labguard_theme', t);
+    }
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme');
+      applyTheme(cur === 'dark' ? 'light' : 'dark');
+    }
+    applyTheme(localStorage.getItem('labguard_theme') || 'dark');
+
+    function showToast(title, message, isError = false) {
+      const toast = document.getElementById('toast');
+      const titleEl = document.getElementById('toastTitle');
+      titleEl.innerText = title;
+      titleEl.style.color = isError ? 'var(--red)' : 'var(--green)';
+      toast.style.borderColor = isError ? 'var(--red-border)' : 'var(--green-border)';
+      document.getElementById('toastMessage').innerText = message;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 3200);
+    }
+
+    function toggleAutoScan() {
+      isAutoScanning = !isAutoScanning;
+      const btn = document.getElementById('btnAutoScan');
+      if (isAutoScanning) {
+        btn.className = 'mono text-[10px] px-2 py-0.5 rounded badge-green font-semibold cursor-pointer';
+        btn.innerText = 'STREAMING (3s)';
+        scanInterval = setInterval(fetchMetrics, 3000);
+        showToast('TELEMETRY', 'Live streaming resumed (3s interval).');
+      } else {
+        btn.className = 'mono text-[10px] px-2 py-0.5 rounded badge-red font-semibold cursor-pointer';
+        btn.innerText = 'PAUSED';
+        clearInterval(scanInterval);
+        showToast('TELEMETRY', 'Live streaming paused.', true);
+      }
+    }
+
+    async function toggleAutoHeal() {
+      try {
+        const res = await fetch('/api/auto-heal', { method: 'POST' });
+        const data = await res.json();
+        updateAutoHealButton(data.auto_heal);
+        showToast('AUTO-HEAL', `Automatic Apache recovery ${data.auto_heal ? 'ENABLED' : 'DISABLED'}.`, !data.auto_heal);
+      } catch (e) {
+        showToast('ERROR', 'Failed to toggle auto-heal policy.', true);
+      }
+    }
+
+    function updateAutoHealButton(enabled) {
+      const btn = document.getElementById('btnAutoHeal');
+      if (enabled) {
+        btn.className = 'mono text-[10px] px-2 py-0.5 rounded badge-green font-semibold cursor-pointer';
+        btn.innerText = 'AUTO-HEAL: ON';
+      } else {
+        btn.className = 'mono text-[10px] px-2 py-0.5 rounded badge-red font-semibold cursor-pointer';
+        btn.innerText = 'AUTO-HEAL: OFF';
+      }
+    }
+
+    function buildPolylinePoints(values, maxVal = 100) {
+      if (!values || values.length === 0) return '0,105 600,105';
+      if (values.length === 1) {
+        const y = 102 - (Math.min(values[0], maxVal) / maxVal) * 94;
+        return `0,${y.toFixed(1)} 600,${y.toFixed(1)}`;
+      }
+      const step = 600 / (values.length - 1);
+      return values.map((v, i) => {
+        const x = (i * step).toFixed(1);
+        const y = (102 - (Math.min(Math.max(v, 0), maxVal) / maxVal) * 94).toFixed(1);
+        return `${x},${y}`;
+      }).join(' ');
+    }
+
+    function setCardStatus(cardId, badgeId, barId, valId, isAlert, labelText) {
+      const card = document.getElementById(cardId);
+      const badge = document.getElementById(badgeId);
+      const bar = document.getElementById(barId);
+      const val = document.getElementById(valId);
+
+      if (isAlert) {
+        card.style.borderColor = 'var(--red-border)';
+        badge.className = 'mono text-[10px] font-bold px-1.5 py-0.5 rounded badge-red';
+        badge.innerText = labelText;
+        if (bar) bar.style.stroke = 'var(--red)';
+        if (val) val.style.color = 'var(--red)';
+      } else {
+        card.style.borderColor = 'var(--border)';
+        badge.className = 'mono text-[10px] font-bold px-1.5 py-0.5 rounded badge-green';
+        badge.innerText = labelText;
+        if (bar) bar.style.stroke = 'var(--green)';
+        if (val) val.style.color = 'var(--text-primary)';
+      }
+    }
+
+    function setLogFilter(filter) {
+      currentLogFilter = filter;
+      ['All', 'Info', 'Alert'].forEach(f => {
+        const el = document.getElementById('filter' + f);
+        if (f.toUpperCase() === filter) {
+          el.className = 'px-2 py-0.5 rounded badge-green font-semibold cursor-pointer';
+        } else {
+          el.className = 'px-2 py-0.5 rounded btn-neutral';
+        }
+      });
+      renderLogs();
+    }
+
+    function renderLogs() {
+      const query = (document.getElementById('logSearchInput').value || '').toLowerCase();
+      const container = document.getElementById('logContainer');
+
+      const filtered = cachedLogs.filter(l => {
+        const lvl = (l.level || 'INFO').toUpperCase();
+        if (currentLogFilter === 'INFO' && lvl !== 'INFO') return false;
+        if (currentLogFilter === 'ALERT' && lvl === 'INFO') return false;
+        if (query && !(l.message || '').toLowerCase().includes(query) && !lvl.toLowerCase().includes(query)) {
+          return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div style="color: var(--text-muted);">No matching log entries.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.slice(-20).reverse().map(l => {
+        const lvl = (l.level || 'INFO').toUpperCase();
+        const isErr = lvl === 'ERROR' || lvl === 'WARNING' || lvl === 'ALERT';
+        const tagColor = isErr ? 'var(--red)' : 'var(--green)';
+        const tagLabel = lvl === 'WARNING' ? 'WARN ' : (lvl === 'ERROR' ? 'ALERT' : 'INFO ');
+        return `<div><span style="color: var(--text-muted);">${esc(l.timestamp)}</span> <span class="font-bold" style="color: ${tagColor};">[${tagLabel}]</span> <span>${esc(l.message)}</span></div>`;
+      }).join('');
+    }
+
+    function applyData(data, isManual = false) {
+      if (!data || !data.sample_time) return;
+      document.getElementById('liveStatus').textContent = (data.demo ? 'DEMO: Windows host metrics / simulated Linux services | ' : 'Linux live | ') + 'Last sample: ' + new Date(data.sample_time*1000).toLocaleTimeString() + (Date.now()/1000-data.sample_time>15?' | STALE':'');
+      document.getElementById('securitySummary').textContent = 'Security findings: '+ (data.ssh_intrusions?.unavailable?'SSH logs unavailable; ': (data.ssh_intrusions?.brute_force_detected?'Suspected SSH brute force; ':'No matching SSH threshold; ')) + (data.fim_status?.tampered?'Integrity violation':'Review FIM baseline status');
+
+      // Header
+      document.getElementById('valHostname').innerText = data.hostname || 'localhost';
+      document.getElementById('valOS').innerText = data.distro?.name || 'Linux';
+      document.getElementById('valKernel').innerText = data.distro?.kernel || '-';
+      document.getElementById('valUptime').innerText = data.uptime?.formatted || '-';
+      updateAutoHealButton(data.auto_heal);
+
+      // Posture / Health Score
+      const score = data.health_score ?? 0;
+      const status = data.health_status || 'HEALTHY';
+      document.getElementById('healthScoreNum').innerText = score;
+      document.getElementById('healthLabel').innerText = status;
+      const hBadge = document.getElementById('healthBadge');
+      const hDot = document.getElementById('healthDot');
+      if (score >= 80) {
+        hBadge.className = 'px-3 py-1.5 rounded badge-green mono text-xs font-semibold flex items-center gap-2';
+        hDot.style.backgroundColor = 'var(--green)';
+      } else {
+        hBadge.className = 'px-3 py-1.5 rounded badge-red mono text-xs font-semibold flex items-center gap-2';
+        hDot.style.backgroundColor = 'var(--red)';
+      }
+
+      // CPU
+      const cpu = data.cpu_usage || 0;
+      document.getElementById('valCpu').innerText = `${cpu.toFixed(1)}%`;
+      document.getElementById('valCpuCores').innerText = `${data.cpu_count || 1} Cores`;
+      document.getElementById('barCpu').style.strokeDashoffset = 251.33 * (1-Math.min(cpu,100)/100);
+      setCardStatus('cardCpu', 'badgeCpu', 'barCpu', 'valCpu', cpu >= 85, cpu >= 95 ? 'CRITICAL' : (cpu >= 85 ? 'HIGH' : 'NORMAL'));
+
+      // RAM
+      const ram = data.ram || {};
+      const ramPct = ram.percent || 0;
+      document.getElementById('valRamPct').innerText = `${ramPct.toFixed(1)}%`;
+      document.getElementById('valRamGb').innerText = `${ram.used_gb || 0} / ${ram.total_gb || 0} GB`;
+      document.getElementById('barRam').style.strokeDashoffset = 251.33 * (1-Math.min(ramPct,100)/100);
+      setCardStatus('cardRam', 'badgeRam', 'barRam', 'valRamPct', ramPct >= 75, ramPct >= 90 ? 'CRITICAL' : (ramPct >= 75 ? 'HIGH' : 'NORMAL'));
+
+      // Disk
+      const disk = data.disk || {};
+      const diskPct = disk.percent || 0;
+      document.getElementById('valDiskPct').innerText = `${diskPct.toFixed(1)}%`;
+      document.getElementById('valDiskGb').innerText = `${disk.used_gb || 0} / ${disk.total_gb || 0} GB`;
+      document.getElementById('barDisk').style.strokeDashoffset = 251.33 * (1-Math.min(diskPct,100)/100);
+      setCardStatus('cardDisk', 'badgeDisk', 'barDisk', 'valDiskPct', diskPct >= 80, diskPct >= 95 ? 'CRITICAL' : (diskPct >= 80 ? 'HIGH' : 'NORMAL'));
+
+      // Gateway
+      const net = data.network || {};
+      const reachable = net.reachable ?? false;
+      const lat = net.latency_ms || 0;
+      const loss = net.packet_loss || 0;
+      document.getElementById('valLatency').innerText = reachable ? `${lat.toFixed(1)} ms` : 'DOWN';
+      document.getElementById('valLoss').innerText = `Loss: ${loss}%`;
+      document.getElementById('valGateway').innerText = `GW: ${data.gateway || '-'}`;
+      setCardStatus('cardNet', 'badgeNet', null, 'valLatency', !reachable || lat > 100, !reachable ? 'OFFLINE' : (lat > 100 ? 'HIGH RTT' : 'ONLINE'));
+
+      // Charts
+      const hist = data.history || {};
+      document.getElementById('chartCpuVal').innerText = `${cpu.toFixed(1)}%`;
+      document.getElementById('chartRamVal').innerText = `${ramPct.toFixed(1)}%`;
+      document.getElementById('lineCpu').setAttribute('points', buildPolylinePoints(hist.cpu, 100));
+      document.getElementById('lineRam').setAttribute('points', buildPolylinePoints(hist.ram, 100));
+
+      const latArr = hist.latency || [lat];
+      const maxLat = Math.max(...latArr, 10);
+      const avgLat = latArr.reduce((a, b) => a + b, 0) / latArr.length;
+      document.getElementById('chartLatStats').innerText = `AVG: ${avgLat.toFixed(1)} ms | MAX: ${Math.max(...latArr).toFixed(1)} ms`;
+      document.getElementById('chartLatStats').style.color = avgLat > 100 ? 'var(--red)' : 'var(--green)';
+      const lineLat = document.getElementById('lineLatency');
+      lineLat.setAttribute('points', buildPolylinePoints(latArr, maxLat * 1.2));
+      lineLat.setAttribute('stroke', avgLat > 100 ? 'var(--red)' : 'var(--green)');
+
+      // Apache panel
+      const apache = data.apache || {};
+      const aRun = apache.running ?? false;
+      const web = data.website || {};
+      const port80 = data.port80 ?? aRun;
+      document.getElementById('apacheTitle').innerText = `Apache Service // ${data.service_name || 'httpd'}`;
+      document.getElementById('apacheEndpoint').innerText = data.website_url || 'http://127.0.0.1/';
+      document.getElementById('apacheDot').style.backgroundColor = aRun ? 'var(--green)' : 'var(--red)';
+      document.getElementById('apachePid').innerText = aRun ? `PID ${apache.pid || '-'}` : 'INACTIVE';
+      document.getElementById('apachePid').style.color = aRun ? 'var(--green)' : 'var(--red)';
+      document.getElementById('apachePanel').style.borderColor = aRun ? 'var(--border)' : 'var(--red-border)';
+
+      const daemonEl = document.getElementById('apacheDaemonState');
+      daemonEl.innerText = aRun ? 'ACTIVE' : 'STOPPED';
+      daemonEl.style.color = aRun ? 'var(--green)' : 'var(--red)';
+
+      const portEl = document.getElementById('portStatus');
+      portEl.innerText = port80 ? 'LISTEN' : 'CLOSED';
+      portEl.style.color = port80 ? 'var(--green)' : 'var(--red)';
+
+      const webEl = document.getElementById('webStatus');
+      if (web.reachable) {
+        webEl.innerText = `${web.status_code || 200} OK`;
+        webEl.style.color = 'var(--green)';
+      } else {
+        webEl.innerText = 'DOWN';
+        webEl.style.color = 'var(--red)';
+      }
+
+      // Security Services Matrix
+      const services = data.services || [];
+      document.getElementById('servicesMatrix').innerHTML = services.map(s => `
+        <div class="flex justify-between py-1 border-b" style="border-color: var(--border);">
+          <span>${esc(s.name)} (${esc(s.label)})</span>
+          <span class="font-semibold" style="color: ${s.active ? 'var(--green)' : 'var(--red)'};">
+            ${s.active ? 'ACTIVE' : 'INACTIVE'}
+          </span>
+        </div>
+      `).join('');
+
+      // Open Listening Ports
+      const ports = data.listening_ports || [];
+      document.getElementById('portsTableBody').innerHTML = ports.map(p => `
+        <tr style="border-color: var(--border);">
+          <td class="px-3.5 py-1.5 font-semibold">${esc(p.address || "?")} : ${esc(p.port)}</td>
+          <td class="px-3.5 py-1.5">${esc(p.service)}</td>
+          <td class="px-3.5 py-1.5 text-right font-semibold" style="color: var(--green);">${esc(p.state)}</td>
+        </tr>
+      `).join('');
+
+      // Users
+      const users = data.users || [];
+      document.getElementById('usersHeader').innerText = `Active User Sessions (${users.length})`;
+      document.getElementById('usersTableBody').innerHTML = users.length ? users.map(u => `
+        <tr style="border-color: var(--border);">
+          <td class="px-4 py-1.5 font-medium">${esc(u.username)}</td>
+          <td class="px-4 py-1.5" style="color: var(--text-secondary);">${esc(u.terminal)}</td>
+          <td class="px-4 py-1.5" style="color: var(--text-secondary);">${esc(u.login_time)}</td>
+          <td class="px-4 py-1.5 text-right font-semibold" style="color: ${u.host === 'local' ? 'var(--green)' : 'var(--text-secondary)'};">${esc(u.host)}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="4" class="px-4 py-3 text-center" style="color: var(--text-muted);">No active sessions</td></tr>';
+
+      // Top 5 Processes
+      const procs = data.processes || [];
+      document.getElementById('processesTableBody').innerHTML = procs.map((p, idx) => `
+        <tr style="border-color: var(--border);">
+          <td class="px-4 py-1.5" style="color: var(--text-muted);">${p.pid}</td>
+          <td class="px-4 py-1.5 font-semibold" style="color: ${idx === 0 ? 'var(--green)' : 'var(--text-primary)'};">${esc(p.name)}</td>
+          <td class="px-4 py-1.5" style="color: var(--text-secondary);">${esc(p.username)}</td>
+          <td class="px-4 py-1.5 text-right font-semibold">${(p.memory_percent || 0).toFixed(1)}%</td>
+          <td class="px-4 py-1.5 text-right">
+            <button onclick="killProcess(${Number(p.pid)}, 'selected process')" class="px-2 py-0.5 rounded badge-red text-[10px] font-semibold cursor-pointer">Kill</button>
+          </td>
+        </tr>
+      `).join('');
+
+      // SSH Intrusion Detection
+      const ssh = data.ssh_intrusions || {};
+      const sshBadge = document.getElementById('sshBadge');
+      const offenders = ssh.offenders || [];
+      const blockedSet = new Set(data.blocked_ips || []);
+      sshBadge.innerText = ssh.unavailable ? 'LOGS UNAVAILABLE' : `${ssh.total_failed || 0} FAILED`;
+      sshBadge.className = ssh.brute_force_detected
+        ? 'mono text-[10px] font-bold px-1.5 py-0.5 rounded badge-red'
+        : 'mono text-[10px] font-bold px-1.5 py-0.5 rounded badge-green';
+      document.getElementById('sshPanel').style.borderColor = ssh.brute_force_detected ? 'var(--red-border)' : 'var(--border)';
+
+      document.getElementById('sshTableBody').innerHTML = offenders.length ? offenders.map(o => {
+        const isBlocked = blockedSet.has(o.ip);
+        return `
+          <tr style="border-color: var(--border);">
+            <td class="px-3.5 py-1.5 font-semibold" style="color: ${o.severity === 'BRUTE-FORCE' ? 'var(--red)' : 'var(--text-primary)'};">${esc(o.ip)}</td>
+            <td class="px-3.5 py-1.5">${esc(o.user)}</td>
+            <td class="px-3.5 py-1.5 text-right font-bold" style="color: var(--red);">${esc(o.attempts)}</td>
+            <td class="px-3.5 py-1.5 text-right">
+              ${isBlocked
+                ? '<span class="px-1.5 py-0.5 rounded badge-green text-[10px]">BLOCKED</span>'
+                : `<button onclick="blockIp('${String(o.ip).replace(/[^0-9a-fA-F:.]/g, '')}')" class="px-2 py-0.5 rounded badge-red text-[10px] font-semibold cursor-pointer">Block IP</button>`}
+            </td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="4" class="px-3.5 py-3 text-center" style="color: var(--green);">No matching entries (check log availability)</td></tr>';
+
+      // File Integrity Monitoring (FIM)
+      const fim = data.fim_status || {};
+      const fimFiles = fim.files || [];
+      document.getElementById('fimPanel').style.borderColor = fim.tampered ? 'var(--red-border)' : 'var(--border)';
+      document.getElementById('fimList').innerHTML = fimFiles.map(f => {
+        const ok = f.status === 'VERIFIED';
+        return `
+          <div class="inset-box p-2 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-semibold">${esc(f.file)}</div>
+              <div class="text-[10px]" style="color: var(--text-muted);">SHA256: ${esc(f.hash)}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${ok ? 'badge-green' : 'badge-red'}">${esc(f.status)}</span>
+          </div>
+        `;
+      }).join('');
+
+      // Active Connections
+      const conns = data.active_connections || [];
+      document.getElementById('connsTableBody').innerHTML = conns.length ? conns.map(c => `
+        <tr style="border-color: var(--border);">
+          <td class="px-3.5 py-1.5 font-semibold" style="color: ${c.is_external ? 'var(--green)' : 'var(--text-secondary)'};">${esc(c.remote_ip)}</td>
+          <td class="px-3.5 py-1.5">${esc(c.remote_port)}</td>
+          <td class="px-3.5 py-1.5 text-right">${esc(c.process)}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="3" class="px-3.5 py-3 text-center" style="color: var(--text-muted);">No established connections</td></tr>';
+
+      // Apache Error Logs
+      const aErrs = data.apache_errors || [];
+      document.getElementById('apacheErrorBox').innerHTML = aErrs.map(line =>
+        `<div style="color: ${line.toLowerCase().includes('error') || line.toLowerCase().includes('warn') ? 'var(--red)' : 'var(--text-secondary)'};">${esc(line)}</div>`
+      ).join('');
+
+      // Logs
+      cachedLogs = data.recent_logs || [];
+      if (data.log_file) {
+        document.getElementById('logFileName').innerText = `logs/${data.log_file}`;
+      }
+      renderLogs();
+
+      if (isManual) {
+        showToast('TELEMETRY SYNCED', 'All host, service, and socket metrics updated.');
+      }
+    }
+
+    async function fetchMetrics(isManual = false) {
+      try {
+        const res = await fetch('/api/metrics');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        applyData(data, isManual);
+      } catch (err) {
+        document.getElementById('liveStatus').textContent = 'DISCONNECTED / COLLECTOR WARMING UP'; console.error('Telemetry error:', err);
+      }
+    }
+
+    async function triggerApacheRecovery() {
+      const btn = document.getElementById('btnRecover');
+      btn.innerText = 'Restarting...';
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/apache/restart', { method: 'POST' });
+        const data = await res.json();
+        showToast(data.success ? 'SERVICE RECOVERED' : 'RECOVERY FAILED', data.message, !data.success);
+        await fetchMetrics();
+      } catch (e) {
+        showToast('ERROR', 'Apache recovery request failed.', true);
+      } finally {
+        btn.innerText = 'Restart & Verify';
+        btn.disabled = false;
+      }
+    }
+
+    async function triggerPingRouter() {
+      const btn = document.getElementById('btnPingRouter');
+      btn.innerText = 'Pinging...';
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/router/ping', { method: 'POST' });
+        const data = await res.json();
+        showToast(
+          data.reachable ? 'GATEWAY REACHABLE' : 'GATEWAY UNREACHABLE',
+          `RTT: ${data.latency_ms} ms | Loss: ${data.packet_loss}%`,
+          !data.reachable
+        );
+        await fetchMetrics();
+      } catch (e) {
+        showToast('ERROR', 'Gateway ping failed.', true);
+      } finally {
+        btn.innerText = 'Ping';
+        btn.disabled = false;
+      }
+    }
+
+    async function exportHealthReport(format = 'html') {
+      try {
+        const res = await fetch(`/api/report/export?format=${format}`, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          showToast('REPORT EXPORTED', `Saved to reports/${data.filename}`);
+          if (data.url) window.open(data.url, '_blank');
+        } else {
+          showToast('EXPORT FAILED', data.error || 'Unknown error', true);
+        }
+      } catch (e) {
+        showToast('ERROR', 'Report export failed.', true);
+      }
+    }
+
+    async function rebaselineFim() {
+      if (!confirm("Trust current file contents and replace baseline?")) return;
+      try {
+        const res = await fetch('/api/fim/baseline', { method: 'POST' });
+        const data = await res.json();
+        showToast('FIM BASELINE UPDATED', `Recalculated SHA-256 for ${data.files_baselined} files.`);
+        await fetchMetrics();
+      } catch (e) {
+        showToast('ERROR', 'Failed to update FIM baseline.', true);
+      }
+    }
+
+    async function killProcess(pid, name) {
+      if (!confirm(`Terminate process ${name} (PID ${pid})?`)) return;
+      try {
+        const res = await fetch('/api/process/kill', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pid })
+        });
+        const data = await res.json();
+        showToast(data.success ? 'PROCESS TERMINATED' : 'KILL FAILED', data.message, !data.success);
+        await fetchMetrics();
+      } catch (e) {
+        showToast('ERROR', 'Process termination request failed.', true);
+      }
+    }
+
+    async function blockIp(ip) {
+      if (!confirm("Request blocking of " + ip + "?")) return;
+      try {
+        const res = await fetch('/api/firewall/block', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ip })
+        });
+        const data = await res.json();
+        showToast(data.success ? 'IP BLOCKED' : 'BLOCK FAILED', data.message, !data.success);
+        await fetchMetrics();
+      } catch (e) {
+        showToast('ERROR', 'Firewall block request failed.', true);
+      }
+    }
+
+    if (window.__INITIAL_DATA__) {
+      applyData(window.__INITIAL_DATA__);
+    } else {
+      fetchMetrics();
+    }
+    scanInterval = setInterval(fetchMetrics, 3000);
+  </script>
+</body>
+</html>

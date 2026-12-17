@@ -1,0 +1,11 @@
+# LabGuard - Python Dependencies
+# Install: pip3 install -r requirements.txt
+
+# Modern dark-themed GUI framework (built on tkinter)
+customtkinter>=5.2.0
+
+# Cross-platform system monitoring library
+psutil>=5.9.0
+
+# Pillow for icon/image support (optional but recommended)
+Pillow>=10.0.0
