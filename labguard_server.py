@@ -56,7 +56,8 @@ logger.info(f"LabGuard Server started - OS: {distro['name']}, Host: {SystemMonit
 # Auto-heal state & telemetry history
 auto_heal_enabled = False
 ACTION_TOKEN = secrets.token_urlsafe(32)
-AUTH_SECRET = secrets.token_urlsafe(24)
+_cfg_pass = config.get('AUTH', 'password', fallback='labguard123').strip()
+AUTH_SECRET = secrets.token_urlsafe(6) if (not _cfg_pass or _cfg_pass.lower() == 'auto') else _cfg_pass
 _snapshot = None
 _snapshot_lock = threading.Lock()
 _auto_heal_lock = threading.Lock()
